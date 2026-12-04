@@ -22,19 +22,19 @@ beforeEach(function () {
     $this->resource = 'ProbeGadget'.Str::lower(Str::random(6));
     $this->routePrefix = Str::kebab(Str::plural($this->resource));
 
-    $this->artisan('make:crud', [
-        'name' => $this->resource,
-        '--model' => ProbeArticle::class,
-        '--shared' => true,
-        '--destroy' => true,
-    ])->assertSuccessful();
-
     $this->generatedPaths = [
         app_path("Forms/{$this->resource}Form.php"),
         app_path("Tables/{$this->resource}Table.php"),
         app_path("Http/Requests/{$this->resource}Request.php"),
         app_path("Http/Controllers/{$this->resource}Controller.php"),
     ];
+
+    $this->artisan('make:crud', [
+        'name' => $this->resource,
+        '--model' => ProbeArticle::class,
+        '--shared' => true,
+        '--destroy' => true,
+    ])->assertSuccessful();
 
     foreach ($this->generatedPaths as $path) {
         require $path;
@@ -49,7 +49,7 @@ beforeEach(function () {
 afterEach(function () {
     Schema::dropIfExists('probe_articles');
 
-    foreach ($this->generatedPaths as $path) {
+    foreach ($this->generatedPaths ?? [] as $path) {
         File::delete($path);
     }
 });
