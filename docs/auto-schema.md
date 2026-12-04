@@ -10,23 +10,35 @@ single `id` column are generated instead, and the command warns about it.
 
 Rules are applied top to bottom; the first match wins:
 
-| Column                                                  | Form field | Table column        |
-|---------------------------------------------------------|------------|---------------------|
-| name ends with `_id` on an integer type                 | `Select`   | sortable            |
-| name contains `email`                                   | `Email`    | sortable            |
-| name contains `password`                                | `Password` | see below           |
-| name contains `color` or `colour`                       | `Color`    | sortable            |
-| `boolean`, `tinyint` / name starts with `is_` or `has_`  | `Toggle`   | sortable            |
-| `text`, `tinytext`, `mediumtext`, `longtext`            | `Textarea` | not sortable        |
-| `integer`, `bigint`, `smallint`, `mediumint`            | `Number`   | sortable            |
-| `decimal`, `float`, `double`                            | `Number`   | sortable            |
-| `date`                                                  | `Date`     | sortable            |
-| `datetime`, `timestamp`                                 | `DateTime` | sortable            |
-| `varchar`, `char`, `string`                             | `Text`     | sortable            |
-| any other type                                          | skipped    | not sortable        |
+| Column                                                                    | Form field | Table column |
+|---------------------------------------------------------------------------|------------|--------------|
+| name ends with `_id` on an integer type                                   | `Select`   | sortable     |
+| name contains `email`                                                     | `Email`    | sortable     |
+| name contains `password`                                                  | `Password` | see below    |
+| name contains `color` or `colour`                                         | `Color`    | sortable     |
+| `boolean`, `bool`, `tinyint(1)` / name starts with `is_` or `has_`        | `Toggle`   | sortable     |
+| `text`, `tinytext`, `mediumtext`, `longtext`, `json`, `jsonb`             | `Textarea` | not sortable |
+| `integer`, `int`, `bigint`, `smallint`, `mediumint`, `tinyint`            | `Number`   | sortable     |
+| `int2`, `int4`, `int8`                                                    | `Number`   | sortable     |
+| `decimal`, `numeric`, `float`, `double`, `float4`, `float8`, `year`       | `Number`   | sortable     |
+| `date`                                                                    | `Date`     | sortable     |
+| `datetime`, `timestamp`, `timestamptz`                                    | `DateTime` | sortable     |
+| `time`, `timetz`                                                          | `Time`     | not sortable |
+| `varchar`, `char`, `string`, `bpchar`, `enum`, `uuid`                     | `Text`     | sortable     |
+| any other type                                                            | skipped    | not sortable |
 
-Types not in this list (for example `json`, `uuid` or `binary`) get no form field at all - the column is skipped and you
-add the field by hand. They are still added as a non-sortable table column.
+The types are the `type_name` values `Schema::getColumns()` reports, and those differ per database: Postgres reports
+`int4`, `int8`, `bool`, `numeric`, `float8`, `bpchar` and `timestamptz`, SQLite reports a `decimal()` column as
+`numeric`, and MySQL reports `integer()` as `int`. The list covers all three, so the same migration gives the same Form
+and Table on SQLite, MySQL and Postgres. The exception is a column a database stores as another type: Postgres stores
+`tinyText()` as `varchar`, so it is a `Text` there instead of a `Textarea`.
+
+A `tinyint` is only a `Toggle` when it is a boolean: MySQL and SQLite report a `boolean()` column with the full type
+`tinyint(1)`. Any other `tinyint`, such as a `tinyInteger('priority')`, is a `Number`, and a `tinyint` column ending in
+`_id` is a relation `Select`.
+
+Types not in this list (for example `binary` or `blob`) get no form field at all - the column is skipped
+and you add the field by hand. They are still added as a non-sortable table column.
 
 Nullable columns are generated as-is; non-nullable columns get `->required()`. Labels are the headline form of the
 column name (`published_at` becomes `Published At`).
@@ -45,8 +57,35 @@ Select::make('user_id')
 ```
 
 The label column is the first of `name`, `title`, `label`, `email`, `username`, `slug` present on the related table,
-falling back to `id`. When the related model class does not exist, an empty options array with a `// TODO` comment is
-generated. Nullable foreign keys get `->nullable()` instead of `->required()`.
+falling back to `id`. When the related model class does not exist, the field gets an empty options array and a
+`// TODO` comment after it:
+
+```php
+Select::make('team_id')
+    ->label('Team')
+    ->options([])
+    ->required(), // TODO: add Team options
+```
+
+Nullable foreign keys get no `->required()`, like every other nullable column.
+
+## Using the mapping at runtime
+
+`make:crud` reads the type and name rules above from `TranquilTools\CrudBuilder\Schema\ColumnTypeMapper`. The same
+class builds the fields and columns of a model at runtime:
+
+```php
+use TranquilTools\CrudBuilder\Schema\ColumnTypeMapper;
+
+$fields = ColumnTypeMapper::formFields(User::class, exclude: ['id', 'password']);
+$columns = ColumnTypeMapper::tableColumns(User::class, exclude: ['password']);
+```
+
+`formFields()` returns field objects and `tableColumns()` returns `key`, `label` and `sortable` per column. Unlike
+`make:crud`, `formFields()` makes no relation `Select` (an integer `_id` column is a `Number`) and never makes a `Toggle`
+required. `ColumnTypeMapper::fieldKind($name, ColumnTypeMapper::typeName($column))` gives the field kind of a single
+column of `Schema::getColumns()` (`'Text'`, `'Number'`, or `null` when it is skipped). `typeName()` turns a
+`tinyint(1)` into `boolean`.
 
 ## Global search
 

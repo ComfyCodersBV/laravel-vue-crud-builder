@@ -94,18 +94,22 @@ php artisan make:crud User --model=App\\Models\\User
 
 Column type mapping:
 
-| Database type                          | Form field | Table column |
-|----------------------------------------|------------|--------------|
-| `varchar`, `char`                      | `Text`     | sortable     |
-| `text`, `longtext`                     | `Textarea` | -            |
-| `integer`, `bigint`, `decimal`         | `Number`   | sortable     |
-| `boolean`, `tinyint` / `is_*`, `has_*` | `Toggle`   | sortable     |
-| `date`                                 | `Date`     | sortable     |
-| `datetime`, `timestamp`                | `DateTime` | sortable     |
-| name contains `email`                  | `Email`    | sortable     |
-| name contains `password`               | `Password` | -            |
-| name contains `color`                  | `Color`    | sortable     |
-| name ends with `_id` (integer)         | `Select`   | sortable     |
+| Database type                                                       | Form field | Table column |
+|---------------------------------------------------------------------|------------|--------------|
+| `varchar`, `char`, `enum`, `uuid`                                   | `Text`     | sortable     |
+| `text`, `longtext`, `json`                                          | `Textarea` | -            |
+| `integer`, `int`, `bigint`, `tinyint`, `decimal`, `numeric`, `year` | `Number`   | sortable     |
+| `boolean`, `tinyint(1)` / `is_*`, `has_*`                           | `Toggle`   | sortable     |
+| `date`                                                              | `Date`     | sortable     |
+| `datetime`, `timestamp`                                             | `DateTime` | sortable     |
+| `time`                                                              | `Time`     | -            |
+| name contains `email`                                               | `Email`    | sortable     |
+| name contains `password`                                            | `Password` | -            |
+| name contains `color`                                               | `Color`    | sortable     |
+| name ends with `_id` (integer)                                      | `Select`   | sortable     |
+
+The mapping also covers the Postgres type names (`int4`, `int8`, `bool`, `float8`, `bpchar`, `timestamptz`, ...), so
+a migration gives the same Form and Table on SQLite, MySQL and Postgres.
 
 Columns `id`, `password`, `remember_token`, `email_verified_at`, `created_at`, `updated_at`, `deleted_at` are excluded
 from forms by default; `password` and `remember_token` are excluded from tables. See

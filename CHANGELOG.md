@@ -2,6 +2,30 @@
 
 All notable changes to `laravel-vue-crud-builder` will be documented in this file.
 
+## 1.8.2 - 2026-12-04
+* `ColumnTypeMapper` is the single column type mapping: `make:crud` reads its field kinds and sortable types from it, so
+  the type fixes below also apply to `ColumnTypeMapper::formFields()` and `tableColumns()`. New public helpers
+  `typeName()`, `fieldKind()`, `isIntegerType()` and `isSortableType()`.
+* The package tests run against MySQL or Postgres when `CRUD_BUILDER_TEST_DATABASE_URL` holds a database URL (for
+  example `mysql://root:secret@127.0.0.1:3306/crud_builder`), and against in-memory SQLite without it.
+* `make:crud` detects the Postgres column types: `int2`, `int4` and `int8` are a `Number` (and a relation `Select` when
+  the name ends in `_id`), `bool` a `Toggle`, `numeric`, `float4` and `float8` a `Number`, `bpchar` a `Text` and
+  `timestamptz` a `DateTime`, all sortable. Before, these columns got no field and no sorting, and no `_id` column
+  became a relation.
+* MySQL `int` columns (`integer()`, `unsignedInteger()`) are a sortable `Number`, and a relation `Select` when the name
+  ends in `_id`.
+* A `tinyint` is only a `Toggle` when it is a boolean (`tinyint(1)`). A `tinyInteger()` column is a `Number`, and a
+  `tinyint` `_id` column a relation `Select`.
+* SQLite reports `decimal()` as `numeric`: it is a sortable `Number` now.
+* `json` and `jsonb` columns are a `Textarea` and `enum` and `uuid` columns a sortable `Text` on every database, as
+  SQLite already did. `time` columns get the form builder's `Time` field.
+* MySQL `year` columns are a sortable `Number`, as they already were on SQLite and Postgres.
+* A nullable `_id` relation `Select` is generated without `->nullable()`, which form fields do not have: the generated
+  form threw a `BadMethodCallException` when it was built. It gets no `->required()`, like every other nullable field.
+* The `// TODO: add ... options` comment of a relation `Select` without a related model is written after the field's
+  closing comma. Inside `->options([] // TODO ...)` it swallowed the closing parenthesis, so the generated form did not
+  parse.
+
 ## 1.8.1 - 2026-11-07
 * The delete dialog of the edit form stays open while the delete request runs: Esc and a click on the overlay no
   longer close it halfway, in `Crud/Form.vue` and in `form-page.stub`.
