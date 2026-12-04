@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace TranquilTools\CrudBuilder\Schema;
 
-use Exception;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use TranquilTools\FormBuilder\Fields\BaseField;
-use TranquilTools\FormBuilder\Fields\Select;
+use TranquilTools\FormBuilder\Fields\Toggle;
 
 class ColumnTypeMapper
 {
@@ -73,15 +72,6 @@ class ColumnTypeMapper
         'timetz',
     ];
 
-    protected const LABEL_COLUMN_CANDIDATES = [
-        'name',
-        'title',
-        'label',
-        'email',
-        'username',
-        'slug',
-    ];
-
     /**
      * @param  array<int, string>  $exclude
      * @return array<int, BaseField>
@@ -144,10 +134,6 @@ class ColumnTypeMapper
 
     public static function fieldKind(string $name, string $typeName): ?string
     {
-        if (self::isRelation($name, $typeName)) {
-            return 'Select';
-        }
-
         if (str_contains($name, 'email')) {
             return 'Email';
         }
@@ -183,12 +169,8 @@ class ColumnTypeMapper
         };
     }
 
-    public static function isRelation(string $name, string $typeName): bool
+    public static function isIntegerType(string $typeName): bool
     {
-        if (! str_ends_with($name, '_id')) {
-            return false;
-        }
-
         return in_array($typeName, self::INTEGER_TYPES, true);
     }
 
@@ -205,33 +187,6 @@ class ColumnTypeMapper
         ], true);
     }
 
-    public static function relationName(string $column): string
-    {
-        return Str::studly(Str::replaceLast('_id', '', $column));
-    }
-
-    public static function relationModel(string $column): string
-    {
-        return config('vue-crud-builder.namespaces.models', 'App\\Models').'\\'.self::relationName($column);
-    }
-
-    public static function labelColumn(string $modelFqn): string
-    {
-        try {
-            $table = (new $modelFqn)->getTable();
-            $columnNames = array_column(Schema::getColumns($table), 'name');
-
-            foreach (self::LABEL_COLUMN_CANDIDATES as $candidate) {
-                if (in_array($candidate, $columnNames, true)) {
-                    return $candidate;
-                }
-            }
-        } catch (Exception) {
-        }
-
-        return 'id';
-    }
-
     protected static function columnToFormField(string $name, string $type, bool $nullable): ?BaseField
     {
         $kind = self::fieldKind($name, $type);
@@ -240,27 +195,15 @@ class ColumnTypeMapper
             return null;
         }
 
-        if ($kind === 'Select') {
-            return self::relationField($name, $nullable);
+        if ($kind === 'Toggle') {
+            return Toggle::make($name)
+                ->label(Str::headline($name));
         }
 
         $fieldClass = self::FIELD_NAMESPACE.$kind;
 
         return $fieldClass::make($name)
             ->label(Str::headline($name))
-            ->required(! $nullable);
-    }
-
-    protected static function relationField(string $name, bool $nullable): Select
-    {
-        $modelFqn = self::relationModel($name);
-        $options = class_exists($modelFqn)
-            ? $modelFqn::query()->pluck(self::labelColumn($modelFqn), 'id')->toArray()
-            : [];
-
-        return Select::make($name)
-            ->label(Str::headline(self::relationName($name)))
-            ->options($options)
             ->required(! $nullable);
     }
 

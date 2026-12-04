@@ -289,7 +289,7 @@ class CrudMakeCommand extends GeneratorCommand
                 continue;
             }
 
-            if (ColumnTypeMapper::isRelation($name, $type)) {
+            if ($this->isRelationColumn($name, $type)) {
                 [$line, $extraImports] = $this->buildRelationFieldLine($name, $nullable);
                 $fieldLines[] = $line;
                 $allImports = array_merge($allImports, $extraImports);
@@ -326,10 +326,15 @@ class CrudMakeCommand extends GeneratorCommand
         return [$kind, ColumnTypeMapper::FIELD_NAMESPACE.$kind];
     }
 
+    protected function isRelationColumn(string $name, string $type): bool
+    {
+        return str_ends_with($name, '_id') && ColumnTypeMapper::isIntegerType($type);
+    }
+
     protected function buildRelationFieldLine(string $name, bool $nullable): array
     {
-        $relationName = ColumnTypeMapper::relationName($name);
-        $modelFqn = ColumnTypeMapper::relationModel($name);
+        $relationName = Str::studly(Str::replaceLast('_id', '', $name));
+        $modelFqn = config('vue-crud-builder.namespaces.models', 'App\\Models').'\\'.$relationName;
         $label = Str::headline($relationName);
         $req = $nullable ? '' : "\n                ->required()";
         $imports = [ColumnTypeMapper::FIELD_NAMESPACE.'Select'];
@@ -353,7 +358,20 @@ class CrudMakeCommand extends GeneratorCommand
 
     protected function detectLabelColumn(string $modelFqn): string
     {
-        return ColumnTypeMapper::labelColumn($modelFqn);
+        try {
+            $table = (new $modelFqn)->getTable();
+            $columnNames = array_column(Schema::getColumns($table), 'name');
+            $candidates = ['name', 'title', 'label', 'email', 'username', 'slug'];
+
+            foreach ($candidates as $candidate) {
+                if (in_array($candidate, $columnNames, true)) {
+                    return $candidate;
+                }
+            }
+        } catch (\Exception) {
+        }
+
+        return 'id';
     }
 
     protected function buildTableContent(): array

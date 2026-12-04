@@ -84,7 +84,7 @@ it('detects the field and sortability of a column the same way on every database
     'tiny integer relation' => ['flag_id', 'Select', true, true],
 ]);
 
-it('gives the same field kinds and sortability through ColumnTypeMapper as make:crud generates', function () {
+it('gives the field kinds and sortability of make:crud through ColumnTypeMapper, without relations or a required Toggle', function () {
     $mapperFields = collect(ColumnTypeMapper::formFields(ProbeArticle::class, ['id']))
         ->mapWithKeys(fn ($field) => [
             $field->getName() => [
@@ -98,7 +98,21 @@ it('gives the same field kinds and sortability through ColumnTypeMapper as make:
         ->mapWithKeys(fn (array $column) => [$column['key'] => $column['sortable']])
         ->all();
 
-    expect($mapperFields)->toBe(generatedFields())
+    $expectedFields = collect(generatedFields())
+        ->map(fn (array $field) => match ($field['kind']) {
+            'Select' => [
+                'kind' => 'Number',
+                'required' => $field['required'],
+            ],
+            'Toggle' => [
+                'kind' => 'Toggle',
+                'required' => false,
+            ],
+            default => $field,
+        })
+        ->all();
+
+    expect($mapperFields)->toBe($expectedFields)
         ->and($mapperSortable)->toBe(generatedSortable());
 });
 

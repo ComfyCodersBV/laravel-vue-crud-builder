@@ -71,8 +71,8 @@ Nullable foreign keys get no `->required()`, like every other nullable column.
 
 ## Using the mapping at runtime
 
-`make:crud` reads every rule above from `TranquilTools\CrudBuilder\Schema\ColumnTypeMapper`. The same class builds the
-fields and columns of a model at runtime, with the same field kinds as the generated code:
+`make:crud` reads the type and name rules above from `TranquilTools\CrudBuilder\Schema\ColumnTypeMapper`. The same
+class builds the fields and columns of a model at runtime:
 
 ```php
 use TranquilTools\CrudBuilder\Schema\ColumnTypeMapper;
@@ -81,10 +81,11 @@ $fields = ColumnTypeMapper::formFields(User::class, exclude: ['id', 'password'])
 $columns = ColumnTypeMapper::tableColumns(User::class, exclude: ['password']);
 ```
 
-`formFields()` returns field objects and `tableColumns()` returns `key`, `label` and `sortable` per column.
-`ColumnTypeMapper::fieldKind($name, ColumnTypeMapper::typeName($column))` gives the field kind of a single column of
-`Schema::getColumns()` (`'Text'`, `'Select'`, or `null` when it is skipped). `typeName()` turns a `tinyint(1)` into
-`boolean`.
+`formFields()` returns field objects and `tableColumns()` returns `key`, `label` and `sortable` per column. Unlike
+`make:crud`, `formFields()` makes no relation `Select` (an integer `_id` column is a `Number`) and never makes a `Toggle`
+required. `ColumnTypeMapper::fieldKind($name, ColumnTypeMapper::typeName($column))` gives the field kind of a single
+column of `Schema::getColumns()` (`'Text'`, `'Number'`, or `null` when it is skipped). `typeName()` turns a
+`tinyint(1)` into `boolean`.
 
 ## Global search
 
