@@ -21,6 +21,7 @@ All notable changes to `laravel-vue-crud-builder` will be documented in this fil
 * SQLite reports `decimal()` as `numeric`: it is a sortable `Number` now.
 * `json` and `jsonb` columns are a `Textarea` and `enum` and `uuid` columns a sortable `Text` on every database, as
   SQLite already did. `time` columns get the form builder's `Time` field.
+* MySQL `year` columns are a sortable `Number`, as they already were on SQLite and Postgres.
 
 ## 1.8.1 - 2026-11-07
 * The delete dialog of the edit form stays open while the delete request runs: Esc and a click on the overlay no

@@ -27,6 +27,7 @@ beforeEach(function () {
         $table->dateTime('published_at')->nullable();
         $table->timestampTz('archived_at')->nullable();
         $table->time('starts_at');
+        $table->year('edition')->nullable();
         $table->json('metadata')->nullable();
         $table->jsonb('settings')->nullable();
         $table->uuid('reference');
@@ -70,6 +71,7 @@ it('detects the field and sortability of a column the same way on every database
     'date time' => ['published_at', 'DateTime', false, true],
     'timestamp with time zone' => ['archived_at', 'DateTime', false, true],
     'time' => ['starts_at', 'Time', true, false],
+    'year' => ['edition', 'Number', false, true],
     'json' => ['metadata', 'Textarea', false, false],
     'jsonb' => ['settings', 'Textarea', false, false],
     'uuid' => ['reference', 'Text', true, true],

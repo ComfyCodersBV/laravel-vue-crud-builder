@@ -20,7 +20,7 @@ Rules are applied top to bottom; the first match wins:
 | `text`, `tinytext`, `mediumtext`, `longtext`, `json`, `jsonb`             | `Textarea` | not sortable |
 | `integer`, `int`, `bigint`, `smallint`, `mediumint`, `tinyint`            | `Number`   | sortable     |
 | `int2`, `int4`, `int8`                                                    | `Number`   | sortable     |
-| `decimal`, `numeric`, `float`, `double`, `float4`, `float8`               | `Number`   | sortable     |
+| `decimal`, `numeric`, `float`, `double`, `float4`, `float8`, `year`       | `Number`   | sortable     |
 | `date`                                                                    | `Date`     | sortable     |
 | `datetime`, `timestamp`, `timestamptz`                                    | `DateTime` | sortable     |
 | `time`, `timetz`                                                          | `Time`     | not sortable |
@@ -30,15 +30,14 @@ Rules are applied top to bottom; the first match wins:
 The types are the `type_name` values `Schema::getColumns()` reports, and those differ per database: Postgres reports
 `int4`, `int8`, `bool`, `numeric`, `float8`, `bpchar` and `timestamptz`, SQLite reports a `decimal()` column as
 `numeric`, and MySQL reports `integer()` as `int`. The list covers all three, so the same migration gives the same Form
-and Table on SQLite, MySQL and Postgres. The exceptions are columns a database stores as another type: Postgres stores
-`tinyText()` as `varchar` (a `Text`), and SQLite stores `year()` as `integer` (a `Number`) where MySQL's `year` is
-skipped.
+and Table on SQLite, MySQL and Postgres. The exception is a column a database stores as another type: Postgres stores
+`tinyText()` as `varchar`, so it is a `Text` there instead of a `Textarea`.
 
 A `tinyint` is only a `Toggle` when it is a boolean: MySQL and SQLite report a `boolean()` column with the full type
 `tinyint(1)`. Any other `tinyint`, such as a `tinyInteger('priority')`, is a `Number`, and a `tinyint` column ending in
 `_id` is a relation `Select`.
 
-Types not in this list (for example `binary`, `blob` or MySQL `year`) get no form field at all - the column is skipped
+Types not in this list (for example `binary` or `blob`) get no form field at all - the column is skipped
 and you add the field by hand. They are still added as a non-sortable table column.
 
 Nullable columns are generated as-is; non-nullable columns get `->required()`. Labels are the headline form of the

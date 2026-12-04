@@ -35,6 +35,10 @@ class ColumnTypeMapper
         'float8',
     ];
 
+    protected const YEAR_TYPES = [
+        'year',
+    ];
+
     protected const BOOLEAN_TYPES = [
         'boolean',
         'bool',
@@ -152,7 +156,8 @@ class ColumnTypeMapper
             in_array($typeName, self::TEXTAREA_TYPES, true) => 'Textarea',
 
             in_array($typeName, self::INTEGER_TYPES, true),
-            in_array($typeName, self::DECIMAL_TYPES, true) => 'Number',
+            in_array($typeName, self::DECIMAL_TYPES, true),
+            in_array($typeName, self::YEAR_TYPES, true) => 'Number',
 
             $typeName === 'date' => 'Date',
 
@@ -185,6 +190,7 @@ class ColumnTypeMapper
             ...self::TEXT_TYPES,
             ...self::INTEGER_TYPES,
             ...self::DECIMAL_TYPES,
+            ...self::YEAR_TYPES,
             ...self::BOOLEAN_TYPES,
             'date',
             ...self::DATE_TIME_TYPES,
