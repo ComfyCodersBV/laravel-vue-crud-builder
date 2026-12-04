@@ -8,6 +8,8 @@ All notable changes to `laravel-vue-crud-builder` will be documented in this fil
   non-nullable `Toggle` is required, and an integer `_id` column is a relation `Select` with its options from the related
   model. New public helpers `fieldKind()`, `isRelation()`, `isSortableType()`, `relationName()`, `relationModel()` and
   `labelColumn()`.
+* The package tests run against MySQL or Postgres when `CRUD_BUILDER_TEST_DATABASE_URL` holds a database URL (for
+  example `mysql://root:secret@127.0.0.1:3306/crud_builder`), and against in-memory SQLite without it.
 
 ## 1.8.1 - 2026-11-07
 * The delete dialog of the edit form stays open while the delete request runs: Esc and a click on the overlay no
