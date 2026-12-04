@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-vue-crud-builder` will be documented in this file.
 
+## 1.9.0 - 2026-12-04
+* The controller `make:crud` generates uses the package translations for its create and edit titles and its `created`,
+  `updated` and `deleted` flash messages (`vue-crud-builder::crud.create_title`, `edit_title`, `created`, `updated` and
+  `deleted`), so a Dutch app gets `Product aanmaken` and `Product aangemaakt.` instead of the English strings. Only newly
+  generated controllers change: existing controllers, and apps that published `crud-controller.stub`, keep their
+  hardcoded English strings until the stub is republished or the lines are replaced by hand.
+
 ## 1.8.2 - 2026-12-04
 * `ColumnTypeMapper` is the single column type mapping: `make:crud` reads its field kinds and sortable types from it, so
   the type fixes below also apply to `ColumnTypeMapper::formFields()` and `tableColumns()`. New public helpers

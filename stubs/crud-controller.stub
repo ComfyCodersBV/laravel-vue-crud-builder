@@ -35,7 +35,7 @@ class {{ class }} extends Controller
 
         return Inertia::render('{{ formPage }}', [
             'form' => $form,
-            'title' => 'Create {{ singularTitle }}',
+            'title' => __('vue-crud-builder::crud.create_title', ['name' => '{{ singularTitle }}']),
         ]);
     }
 
@@ -45,7 +45,7 @@ class {{ class }} extends Controller
 
         return redirect()
             ->route('{{ routePrefix }}.index')
-            ->with('success', '{{ singularTitle }} created.');
+            ->with('success', __('vue-crud-builder::crud.created', ['name' => '{{ singularTitle }}']));
     }
 
     public function edit({{ modelClass }} ${{ modelParam }}): Response
@@ -57,7 +57,7 @@ class {{ class }} extends Controller
 
         return Inertia::render('{{ formPage }}', [
             'form' => $form,
-            'title' => 'Edit {{ singularTitle }}',{{ destroyRoute }}
+            'title' => __('vue-crud-builder::crud.edit_title', ['name' => '{{ singularTitle }}']),{{ destroyRoute }}
         ]);
     }
 
@@ -67,7 +67,7 @@ class {{ class }} extends Controller
 
         return redirect()
             ->route('{{ routePrefix }}.index')
-            ->with('success', '{{ singularTitle }} updated.');
+            ->with('success', __('vue-crud-builder::crud.updated', ['name' => '{{ singularTitle }}']));
     }
 
     public function destroy({{ modelClass }} ${{ modelParam }}): RedirectResponse
@@ -76,6 +76,6 @@ class {{ class }} extends Controller
 
         return redirect()
             ->route('{{ routePrefix }}.index')
-            ->with('success', '{{ singularTitle }} deleted.');
+            ->with('success', __('vue-crud-builder::crud.deleted', ['name' => '{{ singularTitle }}']));
     }
 }

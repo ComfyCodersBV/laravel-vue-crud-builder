@@ -154,7 +154,8 @@ php artisan vendor:publish --tag=crud-builder-translations
 
 The installer runs the `crud-builder-config` tag for you; the other three are opt-in.
 
-Translations are shared with Inertia automatically as `vue_crud_builder_translations`, so publishing them is only
-needed when you want to change the wording or add a locale.
+Translations are shared with Inertia automatically as `vue_crud_builder_translations`, and the controllers `make:crud`
+generates use them for their create and edit titles and flash messages. Publishing them is only needed when you want to
+change the wording or add a locale.
 
 After publishing pages or stubs, run `npm run build` (or `npm run dev`) to pick up the new Vue files.

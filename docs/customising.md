@@ -43,6 +43,10 @@ can publish all of them and delete the ones you do not want to override.
 | `{{ singularTitle }}` | Headline singular (e.g. `User`)                                                  |
 | `{{ destroyRoute }}`  | The `'destroyRoute' => route(…)` line for `edit()`, or empty without `--destroy`  |
 
+Since 1.9.0 the default stub passes `{{ singularTitle }}` as the `name` of the translated create and edit titles and
+flash messages, for example `__('vue-crud-builder::crud.created', ['name' => '{{ singularTitle }}'])`. A stub you
+published before 1.9.0 keeps its hardcoded English strings: copy these lines from the package stub to get them.
+
 ### `crud-form.stub`
 
 | Placeholder       | Replaced with                                         |
