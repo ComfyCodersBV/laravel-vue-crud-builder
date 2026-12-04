@@ -4,21 +4,65 @@ declare(strict_types=1);
 
 namespace TranquilTools\CrudBuilder\Schema;
 
+use Exception;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use TranquilTools\FormBuilder\Fields\BaseField;
-use TranquilTools\FormBuilder\Fields\Color;
-use TranquilTools\FormBuilder\Fields\Date;
-use TranquilTools\FormBuilder\Fields\DateTime;
-use TranquilTools\FormBuilder\Fields\Email;
-use TranquilTools\FormBuilder\Fields\Number;
-use TranquilTools\FormBuilder\Fields\Password;
-use TranquilTools\FormBuilder\Fields\Text;
-use TranquilTools\FormBuilder\Fields\Textarea;
-use TranquilTools\FormBuilder\Fields\Toggle;
+use TranquilTools\FormBuilder\Fields\Select;
 
 class ColumnTypeMapper
 {
+    public const FIELD_NAMESPACE = 'TranquilTools\\FormBuilder\\Fields\\';
+
+    protected const INTEGER_TYPES = [
+        'integer',
+        'bigint',
+        'smallint',
+        'mediumint',
+    ];
+
+    protected const DECIMAL_TYPES = [
+        'decimal',
+        'float',
+        'double',
+    ];
+
+    protected const BOOLEAN_TYPES = [
+        'boolean',
+        'tinyint',
+    ];
+
+    protected const TEXTAREA_TYPES = [
+        'text',
+        'mediumtext',
+        'longtext',
+        'tinytext',
+    ];
+
+    protected const TEXT_TYPES = [
+        'varchar',
+        'char',
+        'string',
+    ];
+
+    protected const DATE_TIME_TYPES = [
+        'datetime',
+        'timestamp',
+    ];
+
+    protected const LABEL_COLUMN_CANDIDATES = [
+        'name',
+        'title',
+        'label',
+        'email',
+        'username',
+        'slug',
+    ];
+
+    /**
+     * @param  array<int, string>  $exclude
+     * @return array<int, BaseField>
+     */
     public static function formFields(string $model, array $exclude = []): array
     {
         $table = (new $model)->getTable();
@@ -29,7 +73,7 @@ class ColumnTypeMapper
                 continue;
             }
 
-            $field = self::columnToFormField($column['name'], $column['type_name'], (bool) $column['nullable']);
+            $field = self::columnToFormField($column['name'], $column['type_name'], (bool) $column['nullable'], $column['type']);
 
             if (! is_null($field)) {
                 $fields[] = $field;
@@ -39,6 +83,10 @@ class ColumnTypeMapper
         return $fields;
     }
 
+    /**
+     * @param  array<int, string>  $exclude
+     * @return array<int, array{key: string, label: string, sortable: bool}>
+     */
     public static function tableColumns(string $model, array $exclude = []): array
     {
         $table = (new $model)->getTable();
@@ -59,64 +107,131 @@ class ColumnTypeMapper
         return $result;
     }
 
-    protected static function columnToFormField(string $name, string $type, bool $nullable): ?BaseField
+    public static function fieldKind(string $name, string $typeName, string $columnType = ''): ?string
     {
+        if (self::isRelation($name, $typeName, $columnType)) {
+            return 'Select';
+        }
+
         if (str_contains($name, 'email')) {
-            return Email::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable);
+            return 'Email';
         }
 
         if (str_contains($name, 'password')) {
-            return Password::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable);
+            return 'Password';
         }
 
         if (str_contains($name, 'color') || str_contains($name, 'colour')) {
-            return Color::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable);
+            return 'Color';
         }
 
         return match (true) {
-            in_array($type, ['boolean', 'tinyint'], true),
+            self::isBoolean($typeName),
             str_starts_with($name, 'is_'),
-            str_starts_with($name, 'has_') => Toggle::make($name)
-                ->label(Str::headline($name)),
+            str_starts_with($name, 'has_') => 'Toggle',
 
-            in_array($type, ['text', 'mediumtext', 'longtext', 'tinytext'], true) => Textarea::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable),
+            in_array($typeName, self::TEXTAREA_TYPES, true) => 'Textarea',
 
-            in_array($type, ['integer', 'bigint', 'smallint', 'mediumint', 'decimal', 'float', 'double'], true) => Number::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable),
+            in_array($typeName, self::INTEGER_TYPES, true),
+            in_array($typeName, self::DECIMAL_TYPES, true) => 'Number',
 
-            $type === 'date' => Date::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable),
+            $typeName === 'date' => 'Date',
 
-            in_array($type, ['datetime', 'timestamp'], true) => DateTime::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable),
+            in_array($typeName, self::DATE_TIME_TYPES, true) => 'DateTime',
 
-            in_array($type, ['varchar', 'char', 'string'], true) => Text::make($name)
-                ->label(Str::headline($name))
-                ->required(! $nullable),
+            in_array($typeName, self::TEXT_TYPES, true) => 'Text',
 
             default => null,
         };
     }
 
+    public static function isRelation(string $name, string $typeName, string $columnType = ''): bool
+    {
+        if (! str_ends_with($name, '_id')) {
+            return false;
+        }
+
+        return in_array($typeName, self::INTEGER_TYPES, true);
+    }
+
+    public static function isSortableType(string $typeName): bool
+    {
+        return in_array($typeName, [
+            ...self::TEXT_TYPES,
+            ...self::INTEGER_TYPES,
+            ...self::DECIMAL_TYPES,
+            ...self::BOOLEAN_TYPES,
+            'date',
+            ...self::DATE_TIME_TYPES,
+        ], true);
+    }
+
+    public static function relationName(string $column): string
+    {
+        return Str::studly(Str::replaceLast('_id', '', $column));
+    }
+
+    public static function relationModel(string $column): string
+    {
+        return config('vue-crud-builder.namespaces.models', 'App\\Models').'\\'.self::relationName($column);
+    }
+
+    public static function labelColumn(string $modelFqn): string
+    {
+        try {
+            $table = (new $modelFqn)->getTable();
+            $columnNames = array_column(Schema::getColumns($table), 'name');
+
+            foreach (self::LABEL_COLUMN_CANDIDATES as $candidate) {
+                if (in_array($candidate, $columnNames, true)) {
+                    return $candidate;
+                }
+            }
+        } catch (Exception) {
+        }
+
+        return 'id';
+    }
+
+    protected static function columnToFormField(string $name, string $type, bool $nullable, string $columnType = ''): ?BaseField
+    {
+        $kind = self::fieldKind($name, $type, $columnType);
+
+        if (is_null($kind)) {
+            return null;
+        }
+
+        if ($kind === 'Select') {
+            return self::relationField($name, $nullable);
+        }
+
+        $fieldClass = self::FIELD_NAMESPACE.$kind;
+
+        return $fieldClass::make($name)
+            ->label(Str::headline($name))
+            ->required(! $nullable);
+    }
+
+    protected static function relationField(string $name, bool $nullable): Select
+    {
+        $modelFqn = self::relationModel($name);
+        $options = class_exists($modelFqn)
+            ? $modelFqn::query()->pluck(self::labelColumn($modelFqn), 'id')->toArray()
+            : [];
+
+        return Select::make($name)
+            ->label(Str::headline(self::relationName($name)))
+            ->options($options)
+            ->required(! $nullable);
+    }
+
     protected static function isSortable(string $type): bool
     {
-        return in_array($type, [
-            'varchar', 'char', 'string',
-            'integer', 'bigint', 'smallint', 'mediumint',
-            'decimal', 'float', 'double',
-            'date', 'datetime', 'timestamp',
-            'boolean', 'tinyint',
-        ], true);
+        return self::isSortableType($type);
+    }
+
+    protected static function isBoolean(string $typeName): bool
+    {
+        return in_array($typeName, self::BOOLEAN_TYPES, true);
     }
 }

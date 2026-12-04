@@ -8,6 +8,7 @@ use Illuminate\Console\GeneratorCommand;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputOption;
+use TranquilTools\CrudBuilder\Schema\ColumnTypeMapper;
 use TranquilTools\VueFormBuilder\Support\Installer\DetectsPagesDirectory;
 
 use function Laravel\Prompts\confirm;
@@ -282,13 +283,14 @@ class CrudMakeCommand extends GeneratorCommand
         foreach (Schema::getColumns($table) as $column) {
             $name = $column['name'];
             $type = $column['type_name'];
+            $columnType = $column['type'];
             $nullable = (bool) $column['nullable'];
 
             if (in_array($name, $exclude, true)) {
                 continue;
             }
 
-            if (str_ends_with($name, '_id') && in_array($type, ['integer', 'bigint', 'smallint', 'mediumint'], true)) {
+            if (ColumnTypeMapper::isRelation($name, $type, $columnType)) {
                 [$line, $extraImports] = $this->buildRelationFieldLine($name, $nullable);
                 $fieldLines[] = $line;
                 $allImports = array_merge($allImports, $extraImports);
@@ -296,7 +298,7 @@ class CrudMakeCommand extends GeneratorCommand
                 continue;
             }
 
-            [$fieldClass, $fqcn] = $this->fieldClassFor($name, $type);
+            [$fieldClass, $fqcn] = $this->fieldClassFor($name, $type, $columnType);
 
             if (is_null($fieldClass)) {
                 continue;
@@ -314,49 +316,24 @@ class CrudMakeCommand extends GeneratorCommand
         return [$imports, $fields];
     }
 
-    protected function fieldClassFor(string $name, string $type): array
+    protected function fieldClassFor(string $name, string $type, string $columnType = ''): array
     {
-        $ns = 'TranquilTools\\FormBuilder\\Fields\\';
+        $kind = ColumnTypeMapper::fieldKind($name, $type, $columnType);
 
-        if (str_contains($name, 'email')) {
-            return ['Email', $ns.'Email'];
+        if (is_null($kind)) {
+            return [null, null];
         }
 
-        if (str_contains($name, 'password')) {
-            return ['Password', $ns.'Password'];
-        }
-
-        if (str_contains($name, 'color') || str_contains($name, 'colour')) {
-            return ['Color', $ns.'Color'];
-        }
-
-        return match (true) {
-            in_array($type, ['boolean', 'tinyint'], true),
-            str_starts_with($name, 'is_'),
-            str_starts_with($name, 'has_') => ['Toggle', $ns.'Toggle'],
-
-            in_array($type, ['text', 'mediumtext', 'longtext', 'tinytext'], true) => ['Textarea', $ns.'Textarea'],
-
-            in_array($type, ['integer', 'bigint', 'smallint', 'mediumint', 'decimal', 'float', 'double'], true) => ['Number', $ns.'Number'],
-
-            $type === 'date' => ['Date', $ns.'Date'],
-
-            in_array($type, ['datetime', 'timestamp'], true) => ['DateTime', $ns.'DateTime'],
-
-            in_array($type, ['varchar', 'char', 'string'], true) => ['Text', $ns.'Text'],
-
-            default => [null, null],
-        };
+        return [$kind, ColumnTypeMapper::FIELD_NAMESPACE.$kind];
     }
 
     protected function buildRelationFieldLine(string $name, bool $nullable): array
     {
-        $ns = 'TranquilTools\\FormBuilder\\Fields\\';
-        $relationName = Str::studly(Str::replaceLast('_id', '', $name));
-        $modelFqn = config('vue-crud-builder.namespaces.models', 'App\\Models').'\\'.$relationName;
+        $relationName = ColumnTypeMapper::relationName($name);
+        $modelFqn = ColumnTypeMapper::relationModel($name);
         $label = Str::headline($relationName);
         $req = $nullable ? "\n                ->nullable()" : "\n                ->required()";
-        $imports = [$ns.'Select'];
+        $imports = [ColumnTypeMapper::FIELD_NAMESPACE.'Select'];
 
         if (class_exists($modelFqn)) {
             $labelCol = $this->detectLabelColumn($modelFqn);
@@ -375,20 +352,7 @@ class CrudMakeCommand extends GeneratorCommand
 
     protected function detectLabelColumn(string $modelFqn): string
     {
-        try {
-            $table = (new $modelFqn)->getTable();
-            $columnNames = array_column(Schema::getColumns($table), 'name');
-            $candidates = ['name', 'title', 'label', 'email', 'username', 'slug'];
-
-            foreach ($candidates as $candidate) {
-                if (in_array($candidate, $columnNames, true)) {
-                    return $candidate;
-                }
-            }
-        } catch (\Exception) {
-        }
-
-        return 'id';
+        return ColumnTypeMapper::labelColumn($modelFqn);
     }
 
     protected function buildTableContent(): array
@@ -465,13 +429,7 @@ class CrudMakeCommand extends GeneratorCommand
 
     protected function isSortableType(string $type): bool
     {
-        return in_array($type, [
-            'varchar', 'char', 'string',
-            'integer', 'bigint', 'smallint', 'mediumint',
-            'decimal', 'float', 'double',
-            'date', 'datetime', 'timestamp',
-            'boolean', 'tinyint',
-        ], true);
+        return ColumnTypeMapper::isSortableType($type);
     }
 
     protected function formatImports(array $fqcns): string

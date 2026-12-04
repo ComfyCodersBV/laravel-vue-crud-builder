@@ -2,6 +2,13 @@
 
 All notable changes to `laravel-vue-crud-builder` will be documented in this file.
 
+## 1.8.2 - 2026-12-04
+* `ColumnTypeMapper` is the single column type mapping: `make:crud` reads its field kinds, relation detection, relation
+  label column and sortable types from it. Its own `formFields()` now gives the same fields as `make:crud`: a
+  non-nullable `Toggle` is required, and an integer `_id` column is a relation `Select` with its options from the related
+  model. New public helpers `fieldKind()`, `isRelation()`, `isSortableType()`, `relationName()`, `relationModel()` and
+  `labelColumn()`.
+
 ## 1.8.1 - 2026-11-07
 * The delete dialog of the edit form stays open while the delete request runs: Esc and a click on the overlay no
   longer close it halfway, in `Crud/Form.vue` and in `form-page.stub`.
