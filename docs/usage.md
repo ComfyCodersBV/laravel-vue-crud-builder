@@ -61,7 +61,9 @@ class UserController extends Controller
     {
         User::create($request->validated());
 
-        return redirect()->route('users.index')->with('success', 'User created.');
+        return redirect()
+            ->route('users.index')
+            ->with('success', __('vue-crud-builder::crud.created', ['name' => 'User']));
     }
 
     // show, create, edit, update, destroy …
@@ -69,6 +71,14 @@ class UserController extends Controller
 ```
 
 All methods are written out explicitly - customise the controller directly.
+
+The create and edit titles and the `created`, `updated` and `deleted` flash messages use the package translations
+(`vue-crud-builder::crud.create_title`, `edit_title`, `created`, `updated` and `deleted`), so they follow the app locale.
+English and Dutch ship with the package, see [Installation](installation.md) to publish them and change the wording or
+add a locale. The index and show titles are the resource name (`Users`, `User`) and are not translated.
+
+Controllers generated before 1.9.0, and controllers generated from a published `crud-controller.stub`, keep their
+hardcoded English strings. Republish the stub or replace the strings by hand to get the translated ones.
 
 ## Available options
 
@@ -99,7 +109,7 @@ The generated `edit()` method will contain:
 ```php
 return Inertia::render('Products/Form', [
     'form' => $form,
-    'title' => 'Edit Product',
+    'title' => __('vue-crud-builder::crud.edit_title', ['name' => 'Product']),
     'destroyRoute' => route('products.destroy', $product),
 ]);
 ```

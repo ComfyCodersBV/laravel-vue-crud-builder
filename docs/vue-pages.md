@@ -130,7 +130,7 @@ receive a `destroyRoute` prop. The controller's `edit()` method passes it:
 ```php
 return Inertia::render('Products/Form', [
     'form' => $form,
-    'title' => 'Edit Product',
+    'title' => __('vue-crud-builder::crud.edit_title', ['name' => 'Product']),
     'destroyRoute' => route('products.destroy', $product),
 ]);
 ```

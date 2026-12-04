@@ -74,7 +74,9 @@ class UserController extends Controller
     {
         User::create($request->validated());
 
-        return redirect()->route('users.index')->with('success', 'User created.');
+        return redirect()
+            ->route('users.index')
+            ->with('success', __('vue-crud-builder::crud.created', ['name' => 'User']));
     }
 
     // edit, update, destroy …
@@ -82,6 +84,10 @@ class UserController extends Controller
 ```
 
 All methods are written out explicitly, so you can customize the controller directly.
+
+The create and edit titles and the flash messages use the package translations (`vue-crud-builder::crud`), so they
+follow the app locale. English and Dutch ship with the package. Publish the translations to change the wording or add a
+locale.
 
 ### Auto schema detection
 
