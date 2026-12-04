@@ -16,20 +16,28 @@ class ColumnTypeMapper
 
     protected const INTEGER_TYPES = [
         'integer',
+        'int',
         'bigint',
         'smallint',
         'mediumint',
+        'tinyint',
+        'int2',
+        'int4',
+        'int8',
     ];
 
     protected const DECIMAL_TYPES = [
         'decimal',
+        'numeric',
         'float',
         'double',
+        'float4',
+        'float8',
     ];
 
     protected const BOOLEAN_TYPES = [
         'boolean',
-        'tinyint',
+        'bool',
     ];
 
     protected const TEXTAREA_TYPES = [
@@ -37,17 +45,28 @@ class ColumnTypeMapper
         'mediumtext',
         'longtext',
         'tinytext',
+        'json',
+        'jsonb',
     ];
 
     protected const TEXT_TYPES = [
         'varchar',
         'char',
         'string',
+        'bpchar',
+        'enum',
+        'uuid',
     ];
 
     protected const DATE_TIME_TYPES = [
         'datetime',
         'timestamp',
+        'timestamptz',
+    ];
+
+    protected const TIME_TYPES = [
+        'time',
+        'timetz',
     ];
 
     protected const LABEL_COLUMN_CANDIDATES = [
@@ -126,7 +145,7 @@ class ColumnTypeMapper
         }
 
         return match (true) {
-            self::isBoolean($typeName),
+            self::isBoolean($typeName, $columnType),
             str_starts_with($name, 'is_'),
             str_starts_with($name, 'has_') => 'Toggle',
 
@@ -138,6 +157,8 @@ class ColumnTypeMapper
             $typeName === 'date' => 'Date',
 
             in_array($typeName, self::DATE_TIME_TYPES, true) => 'DateTime',
+
+            in_array($typeName, self::TIME_TYPES, true) => 'Time',
 
             in_array($typeName, self::TEXT_TYPES, true) => 'Text',
 
@@ -151,7 +172,11 @@ class ColumnTypeMapper
             return false;
         }
 
-        return in_array($typeName, self::INTEGER_TYPES, true);
+        if (! in_array($typeName, self::INTEGER_TYPES, true)) {
+            return false;
+        }
+
+        return ! self::isBoolean($typeName, $columnType);
     }
 
     public static function isSortableType(string $typeName): bool
@@ -230,8 +255,16 @@ class ColumnTypeMapper
         return self::isSortableType($type);
     }
 
-    protected static function isBoolean(string $typeName): bool
+    protected static function isBoolean(string $typeName, string $columnType): bool
     {
-        return in_array($typeName, self::BOOLEAN_TYPES, true);
+        if (in_array($typeName, self::BOOLEAN_TYPES, true)) {
+            return true;
+        }
+
+        if ($typeName !== 'tinyint') {
+            return false;
+        }
+
+        return $columnType === '' || str_starts_with($columnType, 'tinyint(1)');
     }
 }
