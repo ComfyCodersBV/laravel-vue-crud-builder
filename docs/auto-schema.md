@@ -57,8 +57,17 @@ Select::make('user_id')
 ```
 
 The label column is the first of `name`, `title`, `label`, `email`, `username`, `slug` present on the related table,
-falling back to `id`. When the related model class does not exist, an empty options array with a `// TODO` comment is
-generated. Nullable foreign keys get no `->required()`, like every other nullable column.
+falling back to `id`. When the related model class does not exist, the field gets an empty options array and a
+`// TODO` comment after it:
+
+```php
+Select::make('team_id')
+    ->label('Team')
+    ->options([])
+    ->required(), // TODO: add Team options
+```
+
+Nullable foreign keys get no `->required()`, like every other nullable column.
 
 ## Using the mapping at runtime
 

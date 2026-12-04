@@ -26,6 +26,8 @@ beforeEach(function () {
         $table->id();
         $table->string('title');
         $table->foreignId('probe_editor_id')->nullable();
+        $table->foreignId('probe_writer_id');
+        $table->foreignId('probe_reviewer_id')->nullable();
     });
 
     ProbeEditor::query()->create([
@@ -38,7 +40,7 @@ afterEach(function () {
     Schema::dropIfExists('probe_editors');
 });
 
-it('generates a form whose nullable relation select builds without being required', function () {
+it('generates a form whose relation selects build with and without a related model', function () {
     $resource = 'ProbeNullable'.bin2hex(random_bytes(4));
     $path = generateFormClassFor($resource, ProbeArticle::class);
 
@@ -50,6 +52,8 @@ it('generates a form whose nullable relation select builds without being require
 
     expect($form)->toBeInstanceOf(FormConfig::class)
         ->and($form->getRules()['probe_editor_id'] ?? [])->not->toContain('required')
+        ->and($form->getRules()['probe_reviewer_id'] ?? [])->not->toContain('required')
+        ->and($form->getRules()['probe_writer_id'])->toContain('required')
         ->and($form->getRules()['title'])->toContain('required');
 });
 

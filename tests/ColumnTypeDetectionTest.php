@@ -113,7 +113,7 @@ function generatedFields(): array
         CrudMakeCommand::class,
     )();
 
-    preg_match_all("/(\w+)::make\('(\w+)'\)(.*?),\n/s", $fields, $matches, PREG_SET_ORDER);
+    preg_match_all("/(\w+)::make\('(\w+)'\)(.*?),(?: \/\/[^\n]*)?\n/s", $fields, $matches, PREG_SET_ORDER);
 
     return collect($matches)
         ->mapWithKeys(fn (array $match) => [

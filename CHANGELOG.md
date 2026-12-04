@@ -24,6 +24,9 @@ All notable changes to `laravel-vue-crud-builder` will be documented in this fil
 * MySQL `year` columns are a sortable `Number`, as they already were on SQLite and Postgres.
 * A nullable `_id` relation `Select` is generated without `->nullable()`, which form fields do not have: the generated
   form threw a `BadMethodCallException` when it was built. It gets no `->required()`, like every other nullable field.
+* The `// TODO: add ... options` comment of a relation `Select` without a related model is written after the field's
+  closing comma. Inside `->options([] // TODO ...)` it swallowed the closing parenthesis, so the generated form did not
+  parse.
 
 ## 1.8.1 - 2026-11-07
 * The delete dialog of the edit form stays open while the delete request runs: Esc and a click on the overlay no

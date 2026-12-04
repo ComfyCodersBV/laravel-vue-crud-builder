@@ -335,17 +335,19 @@ class CrudMakeCommand extends GeneratorCommand
         $req = $nullable ? '' : "\n                ->required()";
         $imports = [ColumnTypeMapper::FIELD_NAMESPACE.'Select'];
 
+        $options = '[]';
+        $todo = " // TODO: add {$relationName} options";
+
         if (class_exists($modelFqn)) {
             $labelCol = $this->detectLabelColumn($modelFqn);
             $imports[] = $modelFqn;
             $options = "\\{$modelFqn}::query()->pluck('{$labelCol}', 'id')->toArray()";
-        } else {
-            $options = "[] // TODO: add {$relationName} options";
+            $todo = '';
         }
 
         $line = "            Select::make('{$name}')\n"
             ."                ->label('{$label}')\n"
-            ."                ->options({$options}){$req},";
+            ."                ->options({$options}){$req},{$todo}";
 
         return [$line, $imports];
     }
