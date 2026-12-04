@@ -58,7 +58,7 @@ Select::make('user_id')
 
 The label column is the first of `name`, `title`, `label`, `email`, `username`, `slug` present on the related table,
 falling back to `id`. When the related model class does not exist, an empty options array with a `// TODO` comment is
-generated. Nullable foreign keys get `->nullable()` instead of `->required()`.
+generated. Nullable foreign keys get no `->required()`, like every other nullable column.
 
 ## Using the mapping at runtime
 

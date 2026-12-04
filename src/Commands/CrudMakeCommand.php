@@ -332,7 +332,7 @@ class CrudMakeCommand extends GeneratorCommand
         $relationName = ColumnTypeMapper::relationName($name);
         $modelFqn = ColumnTypeMapper::relationModel($name);
         $label = Str::headline($relationName);
-        $req = $nullable ? "\n                ->nullable()" : "\n                ->required()";
+        $req = $nullable ? '' : "\n                ->required()";
         $imports = [ColumnTypeMapper::FIELD_NAMESPACE.'Select'];
 
         if (class_exists($modelFqn)) {
