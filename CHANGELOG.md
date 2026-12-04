@@ -6,8 +6,8 @@ All notable changes to `laravel-vue-crud-builder` will be documented in this fil
 * `ColumnTypeMapper` is the single column type mapping: `make:crud` reads its field kinds, relation detection, relation
   label column and sortable types from it. Its own `formFields()` now gives the same fields as `make:crud`: a
   non-nullable `Toggle` is required, and an integer `_id` column is a relation `Select` with its options from the related
-  model. New public helpers `fieldKind()`, `isRelation()`, `isSortableType()`, `relationName()`, `relationModel()` and
-  `labelColumn()`.
+  model. New public helpers `typeName()`, `fieldKind()`, `isRelation()`, `isSortableType()`, `relationName()`,
+  `relationModel()` and `labelColumn()`.
 * The package tests run against MySQL or Postgres when `CRUD_BUILDER_TEST_DATABASE_URL` holds a database URL (for
   example `mysql://root:secret@127.0.0.1:3306/crud_builder`), and against in-memory SQLite without it.
 * `make:crud` detects the Postgres column types: `int2`, `int4` and `int8` are a `Number` (and a relation `Select` when

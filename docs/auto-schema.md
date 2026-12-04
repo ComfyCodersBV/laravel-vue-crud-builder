@@ -82,8 +82,9 @@ $columns = ColumnTypeMapper::tableColumns(User::class, exclude: ['password']);
 ```
 
 `formFields()` returns field objects and `tableColumns()` returns `key`, `label` and `sortable` per column.
-`ColumnTypeMapper::fieldKind($name, $typeName, $type)` gives the field kind of a single column (`'Text'`, `'Select'`,
-or `null` when it is skipped).
+`ColumnTypeMapper::fieldKind($name, ColumnTypeMapper::typeName($column))` gives the field kind of a single column of
+`Schema::getColumns()` (`'Text'`, `'Select'`, or `null` when it is skipped). `typeName()` turns a `tinyint(1)` into
+`boolean`.
 
 ## Global search
 

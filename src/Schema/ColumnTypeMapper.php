@@ -96,7 +96,7 @@ class ColumnTypeMapper
                 continue;
             }
 
-            $field = self::columnToFormField($column['name'], $column['type_name'], (bool) $column['nullable'], $column['type']);
+            $field = self::columnToFormField($column['name'], self::typeName($column), (bool) $column['nullable']);
 
             if (! is_null($field)) {
                 $fields[] = $field;
@@ -130,9 +130,21 @@ class ColumnTypeMapper
         return $result;
     }
 
-    public static function fieldKind(string $name, string $typeName, string $columnType = ''): ?string
+    /**
+     * @param  array{type_name: string, type?: string}  $column
+     */
+    public static function typeName(array $column): string
     {
-        if (self::isRelation($name, $typeName, $columnType)) {
+        if (str_starts_with($column['type'] ?? '', 'tinyint(1)')) {
+            return 'boolean';
+        }
+
+        return $column['type_name'];
+    }
+
+    public static function fieldKind(string $name, string $typeName): ?string
+    {
+        if (self::isRelation($name, $typeName)) {
             return 'Select';
         }
 
@@ -149,7 +161,7 @@ class ColumnTypeMapper
         }
 
         return match (true) {
-            self::isBoolean($typeName, $columnType),
+            in_array($typeName, self::BOOLEAN_TYPES, true),
             str_starts_with($name, 'is_'),
             str_starts_with($name, 'has_') => 'Toggle',
 
@@ -171,17 +183,13 @@ class ColumnTypeMapper
         };
     }
 
-    public static function isRelation(string $name, string $typeName, string $columnType = ''): bool
+    public static function isRelation(string $name, string $typeName): bool
     {
         if (! str_ends_with($name, '_id')) {
             return false;
         }
 
-        if (! in_array($typeName, self::INTEGER_TYPES, true)) {
-            return false;
-        }
-
-        return ! self::isBoolean($typeName, $columnType);
+        return in_array($typeName, self::INTEGER_TYPES, true);
     }
 
     public static function isSortableType(string $typeName): bool
@@ -224,9 +232,9 @@ class ColumnTypeMapper
         return 'id';
     }
 
-    protected static function columnToFormField(string $name, string $type, bool $nullable, string $columnType = ''): ?BaseField
+    protected static function columnToFormField(string $name, string $type, bool $nullable): ?BaseField
     {
-        $kind = self::fieldKind($name, $type, $columnType);
+        $kind = self::fieldKind($name, $type);
 
         if (is_null($kind)) {
             return null;
@@ -259,18 +267,5 @@ class ColumnTypeMapper
     protected static function isSortable(string $type): bool
     {
         return self::isSortableType($type);
-    }
-
-    protected static function isBoolean(string $typeName, string $columnType): bool
-    {
-        if (in_array($typeName, self::BOOLEAN_TYPES, true)) {
-            return true;
-        }
-
-        if ($typeName !== 'tinyint') {
-            return false;
-        }
-
-        return $columnType === '' || str_starts_with($columnType, 'tinyint(1)');
     }
 }

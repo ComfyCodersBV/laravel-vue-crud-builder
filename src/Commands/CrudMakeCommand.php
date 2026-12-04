@@ -282,15 +282,14 @@ class CrudMakeCommand extends GeneratorCommand
 
         foreach (Schema::getColumns($table) as $column) {
             $name = $column['name'];
-            $type = $column['type_name'];
-            $columnType = $column['type'];
+            $type = ColumnTypeMapper::typeName($column);
             $nullable = (bool) $column['nullable'];
 
             if (in_array($name, $exclude, true)) {
                 continue;
             }
 
-            if (ColumnTypeMapper::isRelation($name, $type, $columnType)) {
+            if (ColumnTypeMapper::isRelation($name, $type)) {
                 [$line, $extraImports] = $this->buildRelationFieldLine($name, $nullable);
                 $fieldLines[] = $line;
                 $allImports = array_merge($allImports, $extraImports);
@@ -298,7 +297,7 @@ class CrudMakeCommand extends GeneratorCommand
                 continue;
             }
 
-            [$fieldClass, $fqcn] = $this->fieldClassFor($name, $type, $columnType);
+            [$fieldClass, $fqcn] = $this->fieldClassFor($name, $type);
 
             if (is_null($fieldClass)) {
                 continue;
@@ -316,9 +315,9 @@ class CrudMakeCommand extends GeneratorCommand
         return [$imports, $fields];
     }
 
-    protected function fieldClassFor(string $name, string $type, string $columnType = ''): array
+    protected function fieldClassFor(string $name, string $type): array
     {
-        $kind = ColumnTypeMapper::fieldKind($name, $type, $columnType);
+        $kind = ColumnTypeMapper::fieldKind($name, $type);
 
         if (is_null($kind)) {
             return [null, null];
