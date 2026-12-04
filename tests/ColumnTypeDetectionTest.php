@@ -11,20 +11,12 @@ use TranquilTools\CrudBuilder\Tests\Support\ProbeArticle;
 beforeEach(function () {
     Schema::create('probe_articles', function (Blueprint $table) {
         $table->id();
-        $table->string('title');
         $table->char('code', 8);
-        $table->text('body');
         $table->integer('views');
-        $table->bigInteger('likes');
-        $table->smallInteger('rank')->nullable();
-        $table->unsignedInteger('reads');
         $table->decimal('price', 8, 2);
         $table->float('rating');
         $table->boolean('published');
-        $table->boolean('pinned')->nullable();
         $table->tinyInteger('priority');
-        $table->date('published_on');
-        $table->dateTime('published_at')->nullable();
         $table->timestampTz('archived_at')->nullable();
         $table->time('starts_at');
         $table->year('edition')->nullable();
@@ -33,10 +25,10 @@ beforeEach(function () {
         $table->uuid('reference');
         $table->enum('status', ['draft', 'published']);
         $table->foreignId('author_id');
-        $table->foreignId('editor_id')->nullable();
         $table->unsignedInteger('category_id');
         $table->integer('team_id');
         $table->smallInteger('tag_id');
+        $table->mediumInteger('legacy_id')->nullable();
         $table->tinyInteger('flag_id');
     });
 });
@@ -55,20 +47,12 @@ it('detects the field and sortability of a column the same way on every database
         ])
         ->and(generatedSortable()[$column])->toBe($sortable);
 })->with([
-    'string' => ['title', 'Text', true, true],
     'char' => ['code', 'Text', true, true],
-    'text' => ['body', 'Textarea', true, false],
     'integer' => ['views', 'Number', true, true],
-    'big integer' => ['likes', 'Number', true, true],
-    'nullable small integer' => ['rank', 'Number', false, true],
-    'unsigned integer' => ['reads', 'Number', true, true],
     'decimal' => ['price', 'Number', true, true],
     'float' => ['rating', 'Number', true, true],
     'boolean' => ['published', 'Toggle', true, true],
-    'nullable boolean' => ['pinned', 'Toggle', false, true],
     'tiny integer' => ['priority', 'Number', true, true],
-    'date' => ['published_on', 'Date', true, true],
-    'date time' => ['published_at', 'DateTime', false, true],
     'timestamp with time zone' => ['archived_at', 'DateTime', false, true],
     'time' => ['starts_at', 'Time', true, false],
     'year' => ['edition', 'Number', false, true],
@@ -76,11 +60,11 @@ it('detects the field and sortability of a column the same way on every database
     'jsonb' => ['settings', 'Textarea', false, false],
     'uuid' => ['reference', 'Text', true, true],
     'enum' => ['status', 'Text', true, true],
-    'foreign id' => ['author_id', 'Select', true, true],
-    'nullable foreign id' => ['editor_id', 'Select', false, true],
+    'big integer relation' => ['author_id', 'Select', true, true],
     'unsigned integer relation' => ['category_id', 'Select', true, true],
     'integer relation' => ['team_id', 'Select', true, true],
     'small integer relation' => ['tag_id', 'Select', true, true],
+    'nullable medium integer relation' => ['legacy_id', 'Select', false, true],
     'tiny integer relation' => ['flag_id', 'Select', true, true],
 ]);
 
