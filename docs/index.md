@@ -58,10 +58,10 @@ resources/js/pages/Users/Show.vue
 resources/js/pages/Users/Form.vue
 ```
 
-The controller extends Laravel's `Controller` and includes all seven CRUD actions explicitly. The request returns
-`UserForm::rules()`, so the validation rules live in the form class. The Vue pages use the FormBuilder and TableBuilder
-components. Instead of three pages per resource you can also use one set of shared `Crud/*.vue` pages for every
-resource, see [Vue Pages](vue-pages.md).
+The controller extends Laravel's `Controller` and includes all seven CRUD actions explicitly. The request uses
+`UsesForm` with `UserForm` (with laravel-form-builder before 1.31.0 it returns `UserForm::rules()`), so the validation
+rules live in the form class. The Vue pages use the FormBuilder and TableBuilder components. Instead of three pages per
+resource you can also use one set of shared `Crud/*.vue` pages for every resource, see [Vue Pages](vue-pages.md).
 
 Existing files are never overwritten unless you pass `--force`. [Scaffolding a Resource](usage.md) lists every option
 of `make:crud`.
