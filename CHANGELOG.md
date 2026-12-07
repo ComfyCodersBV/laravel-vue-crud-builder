@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-vue-crud-builder` will be documented in this file.
 
+## 1.9.1 - 2026-12-07
+* Describe the form request `make:crud` generates, in the README, `docs/index.md` and `docs/usage.md`, as one that uses
+  `UsesForm` with the form class, as `make:form-request` generates since `tranquil-tools/laravel-form-builder` 1.31.0. A
+  form-builder before 1.31.0 still generates a request that returns `UserForm::rules()`.
+
 ## 1.9.0 - 2026-12-04
 * The controller `make:crud` generates uses the package translations for its create and edit titles and its `created`,
   `updated` and `deleted` flash messages (`vue-crud-builder::crud.create_title`, `edit_title`, `created`, `updated` and

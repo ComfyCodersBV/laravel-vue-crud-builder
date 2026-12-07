@@ -20,15 +20,17 @@ columns are printed before generation starts.
 
 ## What gets generated
 
-| File                                      | Description                               |
-|-------------------------------------------|-------------------------------------------|
-| `app/Http/Controllers/UserController.php` | Explicit controller with all CRUD methods |
-| `app/Forms/UserForm.php`                  | Form class with schema-detected fields    |
-| `app/Tables/UserTable.php`                | Table class with schema-detected columns  |
-| `app/Http/Requests/UserRequest.php`       | FormRequest backed by `UserForm::rules()` |
-| `resources/js/pages/Users/Index.vue`      | Inertia index page                        |
-| `resources/js/pages/Users/Show.vue`       | Inertia detail page                       |
-| `resources/js/pages/Users/Form.vue`       | Inertia create/edit page                  |
+| File                                      | Description                                  |
+|-------------------------------------------|----------------------------------------------|
+| `app/Http/Controllers/UserController.php` | Explicit controller with all CRUD methods    |
+| `app/Forms/UserForm.php`                  | Form class with schema-detected fields       |
+| `app/Tables/UserTable.php`                | Table class with schema-detected columns     |
+| `app/Http/Requests/UserRequest.php`       | FormRequest using `UsesForm` with `UserForm` |
+| `resources/js/pages/Users/Index.vue`      | Inertia index page                           |
+| `resources/js/pages/Users/Show.vue`       | Inertia detail page                          |
+| `resources/js/pages/Users/Form.vue`       | Inertia create/edit page                     |
+
+With laravel-form-builder before 1.31.0 the request returns `UserForm::rules()` instead of using `UsesForm`.
 
 The three Vue pages are only generated for the per-resource page style. With the shared style the published
 `Crud/*.vue` pages are reused instead - see [Vue Pages](vue-pages.md). The `pages` segment follows your project's

@@ -46,7 +46,7 @@ This generates:
 - `app/Http/Controllers/UserController.php` - explicit controller with all CRUD methods
 - `app/Forms/UserForm.php` - form class with schema-detected fields
 - `app/Tables/UserTable.php` - table class with schema-detected columns
-- `app/Http/Requests/UserRequest.php` - form request backed by `UserForm::rules()`
+- `app/Http/Requests/UserRequest.php` - form request that uses `UsesForm` with `UserForm`
 - `resources/js/pages/Users/Index.vue`, `Show.vue` and `Form.vue` - Inertia pages
 
 Then register the route in `routes/web.php`:
