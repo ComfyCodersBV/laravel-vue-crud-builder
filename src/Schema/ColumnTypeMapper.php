@@ -174,6 +174,11 @@ class ColumnTypeMapper
         return in_array($typeName, self::INTEGER_TYPES, true);
     }
 
+    public static function isDecimalType(string $typeName): bool
+    {
+        return in_array($typeName, self::DECIMAL_TYPES, true);
+    }
+
     public static function isSortableType(string $typeName): bool
     {
         return in_array($typeName, [

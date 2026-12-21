@@ -2,6 +2,11 @@
 
 All notable changes to `laravel-vue-crud-builder` will be documented in this file.
 
+## 1.10.0 - 2026-12-21
+* `ColumnEditor::code()` returns the inline editor code of a single column: a text with `required` and `max:N` from
+  the column, a select with the values of a MySQL enum, a number with the decimals and bounds of a decimal and `min: 0`
+  when unsigned, or a toggle. `ColumnTypeMapper::isDecimalType()` tells whether a type is a decimal.
+
 ## 1.9.1 - 2026-12-07
 * Describe the form request `make:crud` generates, in the README, `docs/index.md` and `docs/usage.md`, as one that uses
   `UsesForm` with the form class, as `make:form-request` generates since `tranquil-tools/laravel-form-builder` 1.31.0. A

@@ -87,6 +87,31 @@ required. `ColumnTypeMapper::fieldKind($name, ColumnTypeMapper::typeName($column
 column of `Schema::getColumns()` (`'Text'`, `'Number'`, or `null` when it is skipped). `typeName()` turns a
 `tinyint(1)` into `boolean`.
 
+## Inline editors
+
+With [`--editable`](usage.md#editable-columns), `make:crud` gives each chosen table column the editor of its type:
+
+| Column                                                        | Editor                                              | Rules                                        |
+|---------------------------------------------------------------|-----------------------------------------------------|----------------------------------------------|
+| `varchar`, `char`, `bpchar`, name contains `email` or `color` | `Editable::text()`                                  | `required` unless nullable, `max:N` from the length, `email` for an email column |
+| MySQL `enum('a','b')`                                         | `Editable::select([...])` with the enum values      | `required` unless nullable                   |
+| integer types, `year`                                         | `Editable::number()`, `min: 0` when unsigned        | `required` unless nullable                   |
+| `decimal`, `numeric`, `float`, `double`                       | `Editable::number(decimals: N, min: …, max: …)`     | `required` unless nullable                   |
+| `boolean`, `tinyint(1)`, `is_*`, `has_*`                      | `Editable::toggle()`, and the column gets `boolean: true` | -                                     |
+
+A decimal reads its decimals and bounds from the precision and scale, so `decimal(8,2)` becomes
+`decimals: 2, min: -999999.99, max: 999999.99`, and `min: 0` when it is unsigned. Without a known scale, such as a
+`float` or a SQLite `numeric`, it gets `decimals: 2` and no bounds. A `varchar` without a reported length, as on SQLite,
+gets no `max` rule. An enum is only a select where the database reports its values (MySQL): elsewhere it is a text
+editor.
+
+These columns stay read only, also when they are listed: the primary key and auto-increment columns,
+`id`, `password`, `remember_token`, `email_verified_at`, `created_at`, `updated_at`, `deleted_at`, integer `_id`
+relation columns, `uuid` columns, and every type without an editor (`text`, `json`, dates, times).
+
+`TranquilTools\CrudBuilder\Schema\ColumnEditor::code($column)` returns the editor code of a single column of
+`Schema::getColumns()`, or `null` when it gets no editor.
+
 ## Global search
 
 If the table has any of `name`, `title`, `email`, `username`, `slug`, the generated `Table` enables global search on
