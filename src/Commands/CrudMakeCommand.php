@@ -566,7 +566,9 @@ class CrudMakeCommand extends GeneratorCommand
                 ->pluck('name')
                 ->values()
                 ->all();
-        } catch (\Exception) {
+        } catch (\Exception $e) {
+            $this->components->warn("Could not read the editable columns ({$e->getMessage()}). Every column stays read only.");
+
             return [];
         }
     }
@@ -577,6 +579,12 @@ class CrudMakeCommand extends GeneratorCommand
     protected function resolveEditableColumns(): array
     {
         $option = $this->option('editable');
+        $configured = config('vue-crud-builder.editable', false);
+
+        if ($option === false && ! in_array($configured, [true, 'ask'], true)) {
+            return [];
+        }
+
         $candidates = $this->editableCandidates();
 
         if (is_null($option)) {
@@ -587,13 +595,11 @@ class CrudMakeCommand extends GeneratorCommand
             return $this->requestedEditableColumns((string) $option, $candidates);
         }
 
-        $configured = config('vue-crud-builder.editable', false);
-
         if ($configured === true) {
             return $candidates;
         }
 
-        if ($configured !== 'ask' || $candidates === []) {
+        if ($candidates === []) {
             return [];
         }
 
