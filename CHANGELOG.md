@@ -9,7 +9,9 @@ All notable changes to `laravel-vue-crud-builder` will be documented in this fil
   with `boolean: true`. The primary key, timestamps, `_id` relations, `uuid`, `text`, `json` and date columns stay read
   only. The generated code needs `tranquil-tools/laravel-table-builder` 1.21 or later.
 * A table with editable columns gets `authorizeEdit()` and a private `canUpdate()` that each editor uses through
-  `can()`, so a row is only editable when the `update` ability of the model's policy allows it.
+  `can()`, so a row is only editable when the `update` ability of the model's policy allows it. `authorizeEdit()` only
+  requires a signed-in user: a class-level `can('update', Product::class)` would call a policy
+  `update(User $user, Product $product)` without its model and throw.
 * The `editable` config (`false` by default, `true` or `'ask'`) decides the editable columns when `--editable` is not
   passed. `'ask'` prompts for them.
 * `crud-table.stub` has a new `{{ authorization }}` placeholder. A stub published before 1.10.0 gets the methods before

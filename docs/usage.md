@@ -164,6 +164,7 @@ private function canUpdate(Product $product): bool
 ```
 
 `authorizeEdit()` lets a signed-in user reach the edit endpoint, and `can($this->canUpdate(...))` checks the `update`
-ability of the model's policy per row, the same ability the edit form uses. A row the user may not update shows its
+ability of the model's policy per row. `authorizeEdit()` does not check `update` itself: it gets no row, and
+`can('update', Product::class)` calls a policy `update(User $user, Product $product)` without its model and throws. A row the user may not update shows its
 cells read only and the endpoint answers `403` for it. Without a policy or gate for `update`, no cell is editable.
 Change `canUpdate()` or `authorizeEdit()` when your app decides this differently, for example per column.
