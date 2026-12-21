@@ -13,9 +13,10 @@ Pass `--model` to skip the prompt entirely:
 php artisan make:crud User --model=App\\Domain\\Auth\\Models\\User
 ```
 
-The command prompts up to three times: for the model class, for the [Vue page style](vue-pages.md) (only when the
-`pages` config is `ask`) and for the delete button. `--model`, `--shared` / `--pages` and `--destroy` each skip the
-matching prompt, so passing all of them makes the command fully non-interactive. When a model is given, its detected
+The command prompts up to four times: for the model class, for the [Vue page style](vue-pages.md) (only when the
+`pages` config is `ask`), for the delete button and for the [editable columns](#editable-columns) (only when the
+`editable` config is `ask`). `--model`, `--shared` / `--pages`, `--destroy` and `--editable` each skip the matching
+prompt, so passing them makes the command fully non-interactive. When a model is given, its detected
 columns are printed before generation starts.
 
 ## What gets generated
@@ -90,9 +91,11 @@ hardcoded English strings. Republish the stub or replace the strings by hand to 
 | `--shared`          | Use the shared `Crud/*.vue` pages                           |
 | `--pages`           | Generate per-resource Vue pages                             |
 | `--destroy`         | Include a delete button on the edit form (skips the prompt) |
+| `--editable[=a,b]`  | Make table columns editable inline: every suitable column, or the listed ones (skips the prompt) |
 | `--force`, `-f`     | Overwrite existing files                                    |
 
-`--shared` wins over `--pages` when both are passed, and both win over the `pages` config value.
+`--shared` wins over `--pages` when both are passed, and both win over the `pages` config value. `--editable` wins
+over the `editable` config value.
 
 ## Delete button
 
@@ -115,3 +118,52 @@ return Inertia::render('Products/Form', [
     'destroyRoute' => route('products.destroy', $product),
 ]);
 ```
+
+## Editable columns
+
+`make:crud` can give the generated table inline editing, so a user changes a cell in the list without opening the edit
+form. See Inline Editing in the [TableBuilder docs](https://docs.comfycoders.nl/laravel-vue-table-builder) for the
+editors and how a change is stored. The generated code needs `tranquil-tools/laravel-table-builder` 1.21 or later.
+
+```bash
+php artisan make:crud Product --model=App\\Models\\Product --editable
+php artisan make:crud Product --model=App\\Models\\Product --editable=name,price,is_active
+```
+
+A bare `--editable` makes every suitable column editable, `--editable=name,price` only the listed ones. A listed column
+that cannot be edited inline gets a warning and stays read only. Without the option, the `editable` config decides:
+`false` (default) generates no editors, `true` every suitable one, and `'ask'` shows a prompt to pick the columns.
+
+Each column gets the editor of its type, with the limits of the column as rules, see
+[Auto Schema Detection](auto-schema.md#inline-editors):
+
+```php
+$table
+    ->column('name', 'Name', sortable: true, editable: Editable::text()->rules([
+        'required',
+        'max:255',
+    ])->can($this->canUpdate(...)))
+    ->column('price', 'Price', sortable: true, editable: Editable::number(decimals: 2, min: -999999.99, max: 999999.99)->rules([
+        'required',
+    ])->can($this->canUpdate(...)))
+    ->column('is_active', 'Is Active', sortable: true, boolean: true, editable: Editable::toggle()->can($this->canUpdate(...)));
+```
+
+With at least one editable column, the table class also gets its authorization:
+
+```php
+public function authorizeEdit(Request $request, string $column): bool
+{
+    return ! is_null($request->user());
+}
+
+private function canUpdate(Product $product): bool
+{
+    return (bool) auth()->user()?->can('update', $product);
+}
+```
+
+`authorizeEdit()` lets a signed-in user reach the edit endpoint, and `can($this->canUpdate(...))` checks the `update`
+ability of the model's policy per row, the same ability the edit form uses. A row the user may not update shows its
+cells read only and the endpoint answers `403` for it. Without a policy or gate for `update`, no cell is editable.
+Change `canUpdate()` or `authorizeEdit()` when your app decides this differently, for example per column.

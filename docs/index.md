@@ -24,7 +24,8 @@ The package combines two others:
 
 `make:crud` generates a form class, a table class, a FormRequest, a resource controller and the Vue pages that tie
 them together. When you pass a model, it reads the model's database columns and turns them into form fields and table
-columns, including relation selects for foreign keys and global search on columns such as `name` and `email`. See
+columns, including relation selects for foreign keys and global search on columns such as `name` and `email`. With
+`--editable` the table columns become [editable inline](usage.md#editable-columns). See
 [Auto Schema Detection](auto-schema.md) for the full mapping.
 
 ## Quick start

@@ -121,6 +121,20 @@ Columns `id`, `password`, `remember_token`, `email_verified_at`, `created_at`, `
 from forms by default; `password` and `remember_token` are excluded from tables. See
 [docs/auto-schema.md](docs/auto-schema.md) for the full mapping, relation selects and global search.
 
+### Editable columns
+
+Pass `--editable` to make every suitable table column editable inline, or `--editable=name,price` for the listed ones
+(needs `tranquil-tools/laravel-table-builder` 1.21 or later):
+
+```bash
+php artisan make:crud Product --model=App\\Models\\Product --editable=name,price,is_active
+```
+
+Each column gets the editor of its type (text, select for a MySQL enum, number with its decimals and bounds, toggle)
+with the limits of the column as rules. The table class gets `authorizeEdit()` and a per-row `canUpdate()` that checks
+the `update` ability of the model's policy, so no cell is editable without one. See
+[docs/usage.md](docs/usage.md#editable-columns) and [docs/auto-schema.md](docs/auto-schema.md#inline-editors).
+
 ### Vue pages
 
 The generated `Index.vue`, `Show.vue` and `Form.vue` render the TableBuilder and FormBuilder components from the
@@ -175,6 +189,11 @@ return [
     // 'shared'       - use the published Crud/ pages
     // 'ask'          - prompt during make:crud (default)
     'pages' => 'ask',
+
+    // false  - no editable table columns unless --editable is passed (default)
+    // true   - make every suitable table column editable inline
+    // 'ask'  - prompt for the editable columns during make:crud
+    'editable' => false,
 
     // Namespaces used during code generation
     'namespaces' => [
