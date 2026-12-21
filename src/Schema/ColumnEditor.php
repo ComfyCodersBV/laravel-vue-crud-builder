@@ -85,31 +85,39 @@ final class ColumnEditor
 
     private static function numberCode(string $typeName, string $type, bool $required): string
     {
-        $arguments = [];
         $unsigned = str_contains(strtolower($type), 'unsigned');
+        $arguments = ColumnTypeMapper::isDecimalType($typeName)
+            ? self::decimalArguments($type, $unsigned)
+            : ($unsigned ? ['min: 0'] : []);
 
-        if (ColumnTypeMapper::isDecimalType($typeName)) {
-            [$decimals, $maximum] = self::decimalBounds($type);
-            $arguments[] = sprintf('decimals: %d', $decimals);
+        return sprintf('Editable::number(%s)', implode(', ', $arguments)).self::rulesCode($required ? ['required'] : []);
+    }
 
-            if ($unsigned) {
-                $arguments[] = 'min: 0';
-            }
+    /**
+     * @return array<int, string>
+     */
+    private static function decimalArguments(string $type, bool $unsigned): array
+    {
+        [$decimals, $maximum] = self::decimalBounds($type);
+        $arguments = [
+            sprintf('decimals: %d', $decimals),
+        ];
 
-            if (! $unsigned && ! is_null($maximum)) {
-                $arguments[] = sprintf('min: -%s', $maximum);
-            }
-
-            if (! is_null($maximum)) {
-                $arguments[] = sprintf('max: %s', $maximum);
-            }
-        }
-
-        if (! ColumnTypeMapper::isDecimalType($typeName) && $unsigned) {
+        if ($unsigned) {
             $arguments[] = 'min: 0';
         }
 
-        return sprintf('Editable::number(%s)', implode(', ', $arguments)).self::rulesCode($required ? ['required'] : []);
+        if (is_null($maximum)) {
+            return $arguments;
+        }
+
+        if (! $unsigned) {
+            $arguments[] = sprintf('min: -%s', $maximum);
+        }
+
+        $arguments[] = sprintf('max: %s', $maximum);
+
+        return $arguments;
     }
 
     /**
