@@ -2,6 +2,25 @@
 
 All notable changes to `laravel-vue-crud-builder` will be documented in this file.
 
+## 1.10.0 - 2026-12-21
+* `make:crud --editable` makes every suitable table column editable inline, `--editable=name,price` the listed ones.
+  Each column gets the `Editable` editor of its type: a text with `required` and `max:N` from the column, a select with
+  the values of a MySQL enum, a number with the decimals and bounds of a decimal and `min: 0` when unsigned, or a toggle
+  with `boolean: true`. The primary key, timestamps, `_id` relations, `uuid`, `text`, `json` and date columns stay read
+  only. The generated code needs `tranquil-tools/laravel-table-builder` 1.21 or later.
+* A table with editable columns gets `authorizeEdit()` and a private `canUpdate()` that each editor uses through
+  `can()`, so a row is only editable when the `update` ability of the model's policy allows it. `authorizeEdit()` only
+  requires a signed-in user: a class-level `can('update', Product::class)` would call a policy
+  `update(User $user, Product $product)` without its model and throw.
+* The `editable` config (`false` by default, `true` or `'ask'`) decides the editable columns when `--editable` is not
+  passed. `'ask'` prompts for them.
+* `crud-table.stub` has a new `{{ authorization }}` placeholder. A stub published before 1.10.0 gets the methods before
+  its closing brace.
+* `ColumnEditor::code()` returns the editor code of a single column, `ColumnTypeMapper::isDecimalType()` tells whether a
+  type is a decimal.
+* Requires `tranquil-tools/laravel-vue-table-builder` 1.36 or later, which brings `tranquil-tools/laravel-table-builder`
+  1.21.
+
 ## 1.9.1 - 2026-12-07
 * Describe the form request `make:crud` generates, in the README, `docs/index.md` and `docs/usage.md`, as one that uses
   `UsesForm` with the form class, as `make:form-request` generates since `tranquil-tools/laravel-form-builder` 1.31.0. A

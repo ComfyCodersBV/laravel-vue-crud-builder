@@ -16,5 +16,5 @@ class {{ class }} extends AbstractTable
     public function configure(TableBuilder $table): void
     {
         $table{{ columns }}{{ pagination }};
-    }
+    }{{ authorization }}
 }

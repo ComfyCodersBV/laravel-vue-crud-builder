@@ -67,6 +67,10 @@ published before 1.9.0 keeps its hardcoded English strings: copy these lines fro
 | `{{ forReturn }}`  | `User::query()` or `[]` when no model                                |
 | `{{ columns }}`    | Pre-populated `->withGlobalSearch(…)` and `->column(…)` calls        |
 | `{{ pagination }}` | `->paginate(25)` with a model, empty without one                     |
+| `{{ authorization }}` | `authorizeEdit()` and `canUpdate()` after `configure()` when a column is [editable](usage.md#editable-columns), empty otherwise |
+
+A `crud-table.stub` published before 1.10.0 has no `{{ authorization }}`: `make:crud` then writes the two methods
+before the closing brace of the class.
 
 `{{ forType }}` and `{{ forReturn }}` always agree: with a model the generated `for()` is typed `Builder` and returns a
 real query, without one it is typed `array` and returns `[]`. `AbstractTable::for()` is untyped and documents

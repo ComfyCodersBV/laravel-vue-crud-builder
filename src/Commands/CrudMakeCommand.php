@@ -8,16 +8,28 @@ use Illuminate\Console\GeneratorCommand;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Symfony\Component\Console\Input\InputOption;
+use TranquilTools\CrudBuilder\Schema\ColumnEditor;
 use TranquilTools\CrudBuilder\Schema\ColumnTypeMapper;
 use TranquilTools\VueFormBuilder\Support\Installer\DetectsPagesDirectory;
 
 use function Laravel\Prompts\confirm;
+use function Laravel\Prompts\multiselect;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
 
 class CrudMakeCommand extends GeneratorCommand
 {
     use DetectsPagesDirectory;
+
+    private const NON_EDITABLE_COLUMNS = [
+        'id',
+        'password',
+        'remember_token',
+        'email_verified_at',
+        'created_at',
+        'updated_at',
+        'deleted_at',
+    ];
 
     protected $name = 'make:crud';
 
@@ -31,12 +43,18 @@ class CrudMakeCommand extends GeneratorCommand
 
     private bool $withDestroy = false;
 
+    /**
+     * @var array<int, string>
+     */
+    private array $editableColumns = [];
+
     public function handle(): ?bool
     {
         $this->modelFqn = $this->resolveModelFqn();
         $this->showDetectedColumns();
         $this->pageStyle = $this->resolvePageStyle();
         $this->withDestroy = $this->resolveWithDestroy();
+        $this->editableColumns = $this->resolveEditableColumns();
 
         if (parent::handle() === false && ! $this->option('force')) {
             $this->fail('Could not create the controller - nothing else was generated.');
@@ -227,12 +245,35 @@ class CrudMakeCommand extends GeneratorCommand
             return;
         }
 
-        [$imports, $forType, $forReturn, $columns, $pagination] = $this->buildTableContent();
+        [$imports, $forType, $forReturn, $columns, $pagination, $authorization] = $this->buildTableContent();
 
         $stub = file_get_contents($this->resolveStubPath('crud-table.stub'));
+
+        if (! str_contains($stub, '{{ authorization }}')) {
+            $stub = preg_replace('/\n}\s*$/', "{{ authorization }}\n}\n", $stub);
+        }
+
         $content = str_replace(
-            ['{{ namespace }}', '{{ class }}', '{{ imports }}', '{{ forType }}', '{{ forReturn }}', '{{ columns }}', '{{ pagination }}'],
-            [$namespace, $className, $imports, $forType, $forReturn, $columns, $pagination],
+            [
+                '{{ namespace }}',
+                '{{ class }}',
+                '{{ imports }}',
+                '{{ forType }}',
+                '{{ forReturn }}',
+                '{{ columns }}',
+                '{{ pagination }}',
+                '{{ authorization }}',
+            ],
+            [
+                $namespace,
+                $className,
+                $imports,
+                $forType,
+                $forReturn,
+                $columns,
+                $pagination,
+                $authorization,
+            ],
             $stub,
         );
 
@@ -405,6 +446,7 @@ class CrudMakeCommand extends GeneratorCommand
             '[]',
             "\n            // Add ->paginate(25) once for() returns a query builder\n            ->column('id', 'ID', sortable: true)",
             '',
+            '',
         ];
     }
 
@@ -418,6 +460,7 @@ class CrudMakeCommand extends GeneratorCommand
         $searchCandidates = ['name', 'title', 'email', 'username', 'slug'];
         $searchCols = [];
         $columnLines = [];
+        $hasEditableColumns = false;
 
         foreach (Schema::getColumns($table) as $column) {
             $name = $column['name'];
@@ -429,11 +472,21 @@ class CrudMakeCommand extends GeneratorCommand
             $label = Str::headline($name);
             $sortable = $this->isSortableType($column['type_name']);
             $sortableStr = $sortable ? ', sortable: true' : '';
-            $columnLines[] = "            ->column('{$name}', '{$label}'{$sortableStr})";
+            $editableStr = $this->editableArguments($modelClass, $column);
+            $columnLines[] = "            ->column('{$name}', '{$label}'{$sortableStr}{$editableStr})";
+
+            if ($editableStr !== '') {
+                $hasEditableColumns = true;
+            }
 
             if (in_array($name, $searchCandidates, true)) {
                 $searchCols[] = "'{$name}'";
             }
+        }
+
+        if ($hasEditableColumns) {
+            $allImports[] = ColumnEditor::IMPORT;
+            $allImports[] = 'Illuminate\\Http\\Request';
         }
 
         $imports = $this->formatImports(array_unique($allImports));
@@ -442,8 +495,134 @@ class CrudMakeCommand extends GeneratorCommand
             ? '            ->withGlobalSearch(columns: ['.implode(', ', $searchCols)."])\n"
             : '';
         $columns = "\n".$searchLine.implode("\n", $columnLines);
+        $authorization = $hasEditableColumns ? $this->editAuthorization($basename) : '';
 
-        return [$imports, 'Builder', $forReturn, $columns, "\n            ->paginate(25)"];
+        return [$imports, 'Builder', $forReturn, $columns, "\n            ->paginate(25)", $authorization];
+    }
+
+    /**
+     * @param  array{name: string, type_name: string, type?: string, nullable: bool|int, auto_increment?: bool|int}  $column
+     */
+    protected function editableArguments(string $modelClass, array $column): string
+    {
+        if (! in_array($column['name'], $this->editableColumns, true) || ! $this->isEditableColumn($modelClass, $column)) {
+            return '';
+        }
+
+        $boolean = ColumnEditor::isBoolean($column) ? ', boolean: true' : '';
+
+        return sprintf('%s, editable: %s->can($this->canUpdate(...))', $boolean, ColumnEditor::code($column));
+    }
+
+    /**
+     * @param  array{name: string, type_name: string, type?: string, nullable: bool|int, auto_increment?: bool|int}  $column
+     */
+    protected function isEditableColumn(string $modelClass, array $column): bool
+    {
+        if (in_array($column['name'], self::NON_EDITABLE_COLUMNS, true)) {
+            return false;
+        }
+
+        if ($column['name'] === (new $modelClass)->getKeyName()) {
+            return false;
+        }
+
+        return ColumnEditor::supports($column);
+    }
+
+    protected function editAuthorization(string $basename): string
+    {
+        $parameter = Str::camel($basename);
+
+        return <<<PHP
+
+
+            public function authorizeEdit(Request \$request, string \$column): bool
+            {
+                return ! is_null(\$request->user());
+            }
+
+            private function canUpdate({$basename} \${$parameter}): bool
+            {
+                return (bool) auth()->user()?->can('update', \${$parameter});
+            }
+        PHP;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function editableCandidates(): array
+    {
+        if (! $this->modelFqn || ! class_exists($this->modelFqn)) {
+            return [];
+        }
+
+        try {
+            $table = (new $this->modelFqn)->getTable();
+
+            return collect(Schema::getColumns($table))
+                ->filter(fn (array $column): bool => $this->isEditableColumn($this->modelFqn, $column))
+                ->pluck('name')
+                ->values()
+                ->all();
+        } catch (\Exception $e) {
+            $this->components->warn("Could not read the editable columns ({$e->getMessage()}). Every column stays read only.");
+
+            return [];
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    protected function resolveEditableColumns(): array
+    {
+        $option = $this->option('editable');
+        $configured = config('vue-crud-builder.editable', false);
+
+        if ($option === false && ! in_array($configured, [true, 'ask'], true)) {
+            return [];
+        }
+
+        $candidates = $this->editableCandidates();
+
+        if (is_null($option)) {
+            return $candidates;
+        }
+
+        if ($option !== false) {
+            return $this->requestedEditableColumns((string) $option, $candidates);
+        }
+
+        if ($configured === true) {
+            return $candidates;
+        }
+
+        if ($candidates === []) {
+            return [];
+        }
+
+        return array_values(multiselect(
+            label: 'Which columns should be editable inline in the table?',
+            options: $candidates,
+            hint: 'Leave empty to keep every column read only.',
+        ));
+    }
+
+    /**
+     * @param  array<int, string>  $candidates
+     * @return array<int, string>
+     */
+    protected function requestedEditableColumns(string $option, array $candidates): array
+    {
+        $requested = array_values(array_filter(array_map('trim', explode(',', $option))));
+
+        foreach (array_diff($requested, $candidates) as $column) {
+            $this->components->warn("Column [{$column}] cannot be edited inline - it stays read only.");
+        }
+
+        return array_values(array_intersect($requested, $candidates));
     }
 
     protected function isSortableType(string $type): bool
@@ -588,6 +767,7 @@ class CrudMakeCommand extends GeneratorCommand
             ['shared', null, InputOption::VALUE_NONE, 'Use shared Crud/ Vue pages'],
             ['pages', null, InputOption::VALUE_NONE, 'Generate per-resource Vue pages'],
             ['destroy', null, InputOption::VALUE_NONE, 'Include a delete button on the edit form (skips the prompt)'],
+            ['editable', null, InputOption::VALUE_OPTIONAL, 'Make table columns editable inline: every suitable column, or a comma-separated list', false],
         ];
     }
 }

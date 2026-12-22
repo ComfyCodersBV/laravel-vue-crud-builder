@@ -15,6 +15,11 @@ return [
     // 'ask'          - prompt during make:crud (default)
     'pages' => 'ask',
 
+    // false  - no editable table columns unless --editable is passed (default)
+    // true   - make every suitable table column editable inline
+    // 'ask'  - prompt for the editable columns during make:crud
+    'editable' => false,
+
     // Namespaces used during code generation.
     'namespaces' => [
         'models' => 'App\\Models',
@@ -28,6 +33,10 @@ return [
 Change `pages` in the published file to pick a style for good. To choose it per environment, read an environment
 variable of your own there, for example `'pages' => env('CRUD_BUILDER_PAGES', 'ask')`; the package default no longer
 does, because Larastan flags `env()` outside the application's config directory.
+
+`editable` picks the inline editable table columns when `make:crud` runs without `--editable`, see
+[Editable columns](usage.md#editable-columns). A config file published before 1.10.0 has no `editable` key and behaves
+as `false`.
 
 `crud-builder:install` publishes this file for you; the command above is only needed when you skipped the installer or
 deleted the file.
