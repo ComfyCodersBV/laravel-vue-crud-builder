@@ -18,6 +18,8 @@ All notable changes to `laravel-vue-crud-builder` will be documented in this fil
   its closing brace.
 * `ColumnEditor::code()` returns the editor code of a single column, `ColumnTypeMapper::isDecimalType()` tells whether a
   type is a decimal.
+* Requires `tranquil-tools/laravel-vue-table-builder` 1.36 or later, which brings `tranquil-tools/laravel-table-builder`
+  1.21.
 
 ## 1.9.1 - 2026-12-07
 * Describe the form request `make:crud` generates, in the README, `docs/index.md` and `docs/usage.md`, as one that uses
